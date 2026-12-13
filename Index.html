@@ -2,31 +2,34 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>File_Bell - 초간단 P2P 파일 전송</title>
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <style>
     * { box-sizing: border-box; }
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background-color: transparent;
+      background-color: #f4f6f9;
       color: #222;
-      max-width: 500px;
-      margin: 20px auto;
-      padding: 10px;
-      line-height: 1.5;
+      max-width: 520px;
+      margin: 40px auto;
+      padding: 20px;
+      line-height: 1.6;
     }
+    h2 { text-align: center; margin-bottom: 24px; color: #111; }
     .box {
       background: #fff;
       border: 1px solid #e1e4e8;
-      padding: 22px;
-      border-radius: 12px;
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+      padding: 24px;
+      border-radius: 14px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
     }
     .hidden { display: none; }
     .drop-area {
       border: 2px dashed #cbd5e1;
       border-radius: 10px;
-      padding: 28px 16px;
+      padding: 30px 20px;
       text-align: center;
       cursor: pointer;
       background-color: #f8fafc;
@@ -34,199 +37,206 @@
     .drop-area:hover { background-color: #eff6ff; border-color: #0066ff; }
     input[type="text"] {
       width: 100%;
-      padding: 9px 12px;
+      padding: 10px 12px;
       border: 1px solid #cbd5e1;
       border-radius: 6px;
-      font-size: 13px;
+      font-size: 14px;
       background: #f8fafc;
     }
     button {
-      padding: 9px 14px;
+      padding: 10px 16px;
       background: #0066ff;
       color: white;
       border: none;
       border-radius: 6px;
-      font-size: 13px;
+      font-size: 14px;
       font-weight: 600;
       cursor: pointer;
     }
     button:disabled { background: #94a3b8; cursor: not-allowed; }
-    progress { width: 100%; height: 16px; margin-top: 10px; }
+    progress { width: 100%; height: 18px; margin-top: 12px; }
     #qrcode {
-      margin-top: 14px;
+      margin-top: 18px;
       display: flex;
       justify-content: center;
-      padding: 10px;
+      padding: 12px;
       border: 1px solid #eee;
       border-radius: 8px;
     }
-    .status { font-weight: 600; color: #0066ff; margin-top: 12px; font-size: 14px; }
+    .status-text { font-weight: 600; color: #0066ff; margin-top: 14px; font-size: 14px; }
   </style>
 </head>
 <body>
 
+  <h2>🔔 File_Bell P2P 파일 전송</h2>
+
   <div id="sender-view" class="box">
-    <h3 style="margin-top:0;">⚡ 브라우저 P2P 파일 전송</h3>
+    <h3 style="margin-top:0;">1. 보낼 파일 선택</h3>
     <div id="drop-area" class="drop-area">
-      <p style="margin:0; font-weight:600;">클릭하거나 파일을 끌어다 놓으세요</p>
-      <p style="margin:4px 0 0; font-size:12px; color:#64748b;">창을 닫으면 링크와 QR은 즉시 만료됩니다</p>
+      <p style="margin:0; font-weight:600;">여기를 눌러 파일을 선택하세요</p>
+      <p style="margin:6px 0 0; font-size:12px; color:#64748b;">창을 닫으면 링크와 QR이 즉시 만료됩니다</p>
       <input type="file" id="file-input" style="display:none;" />
     </div>
-    <p id="selected-file-name" style="font-size:13px; font-weight:600; margin-top:10px;"></p>
+    <p id="selected-file-name" style="font-size:14px; font-weight:600; margin-top:12px;"></p>
 
     <div id="share-section" class="hidden">
-      <hr style="border:none; border-top:1px solid #eee; margin:14px 0;">
-      <p style="margin-bottom:6px; font-size:13px;">아래 코드(방 번호) 또는 QR코드를 공유하세요:</p>
-      <div style="display:flex; gap:6px;">
-        <input type="text" id="share-code" readonly onclick="this.select()" />
-        <button onclick="copyCode()" style="white-space:nowrap;">코드 복사</button>
+      <hr style="border:none; border-top:1px solid #eee; margin:18px 0;">
+      <p style="margin-bottom:6px; font-size:14px;">아래 링크나 QR코드를 상대방에게 공유하세요:</p>
+      <div style="display:flex; gap:8px; align-items:center;">
+        <input type="text" id="share-link" readonly onclick="this.select()" />
+        <button onclick="copyLink()" style="white-space:nowrap;">링크 복사</button>
       </div>
       <div id="qrcode"></div>
-      <p id="sender-status" class="status">상대방 접속 대기 중...</p>
+      <p id="sender-status" class="status-text">상대방 접속 대기 중...</p>
       <progress id="sender-progress" value="0" max="100"></progress>
     </div>
-
-    <hr style="border:none; border-top:1px solid #eee; margin:18px 0;">
-    <details>
-      <summary style="font-size:13px; color:#555; cursor:pointer;">📥 전달받은 코드로 파일 받기</summary>
-      <div style="margin-top:10px; display:flex; gap:6px;">
-        <input type="text" id="join-code-input" placeholder="전달받은 방 코드 입력" />
-        <button onclick="joinRoom()" style="white-space:nowrap;">연결</button>
-      </div>
-    </details>
   </div>
 
   <div id="receiver-view" class="box hidden">
-    <h3 style="margin-top:0;">📥 파일 수신</h3>
+    <h3 style="margin-top:0;">📥 파일 수신 대기</h3>
     <p id="file-info">송신자와 연결 중입니다...</p>
-    <button id="download-btn" class="hidden">파일 받기 시작</button>
+    <button id="download-btn" class="hidden">다운로드 시작</button>
     <progress id="receiver-progress" value="0" max="100"></progress>
-    <p id="receiver-status" class="status"></p>
+    <p id="receiver-status" class="status-text"></p>
   </div>
 
   <script>
     const CHUNK_SIZE = 16 * 1024;
     const MAX_BUFFER = 64 * 1024 * 10;
-    const peer = new Peer();
-    let myPeerId = null;
-    let selectedFile = null;
-
     const urlParams = new URLSearchParams(window.location.search);
-    const urlPeerId = urlParams.get('peer');
+    const targetPeerId = urlParams.get('peer');
+    const peer = new Peer();
+    let isTransferring = false;
 
-    peer.on('open', (id) => {
-      myPeerId = id;
-      if (urlPeerId) startReceiver(urlPeerId);
-      else if (selectedFile) showShareInfo();
+    window.addEventListener('beforeunload', (e) => {
+      if (isTransferring) { e.preventDefault(); e.returnValue = ''; }
     });
 
-    const dropArea = document.getElementById('drop-area');
-    const fileInput = document.getElementById('file-input');
-    dropArea.onclick = () => fileInput.click();
-    dropArea.ondragover = (e) => { e.preventDefault(); };
-    dropArea.ondrop = (e) => {
-      e.preventDefault();
-      if (e.dataTransfer.files.length > 0) selectFile(e.dataTransfer.files[0]);
-    };
-    fileInput.onchange = (e) => {
-      if (e.target.files.length > 0) selectFile(e.target.files[0]);
-    };
+    if (!targetPeerId) {
+      let myPeerId = null;
+      let selectedFile = null;
+      const dropArea = document.getElementById('drop-area');
+      const fileInput = document.getElementById('file-input');
 
-    function selectFile(file) {
-      selectedFile = file;
-      const sizeMB = (file.size / (1024 * 1024)).toFixed(2);
-      document.getElementById('selected-file-name').innerText = `선택됨: ${file.name} (${sizeMB} MB)`;
-      if (myPeerId) showShareInfo();
-    }
-
-    function showShareInfo() {
-      document.getElementById('share-code').value = myPeerId;
-      document.getElementById('share-section').classList.remove('hidden');
-      document.getElementById('qrcode').innerHTML = '';
-      const shareUrl = `${window.location.origin}${window.location.pathname}?peer=${myPeerId}`;
-      new QRCode(document.getElementById('qrcode'), { text: shareUrl, width: 140, height: 140 });
-    }
-
-    peer.on('connection', (conn) => {
-      document.getElementById('sender-status').innerText = '상대방 연결됨! 수락 대기 중...';
-      conn.on('open', () => {
-        conn.send({ type: 'meta', name: selectedFile.name, size: selectedFile.size });
-      });
-      conn.on('data', (data) => {
-        if (data.type === 'ready') {
-          document.getElementById('sender-status').innerText = '전송 중... 창을 닫지 마세요!';
-          sendChunks(conn, selectedFile);
-        }
-      });
-    });
-
-    function sendChunks(conn, file) {
-      let offset = 0;
-      const reader = new FileReader();
-      const dc = conn.dataChannel;
-      const readNext = () => {
-        if (dc.bufferedAmount > MAX_BUFFER) { setTimeout(readNext, 10); return; }
-        reader.readAsArrayBuffer(file.slice(offset, offset + CHUNK_SIZE));
-      };
-      reader.onload = (e) => {
-        conn.send(e.target.result);
-        offset += e.target.result.byteLength;
-        document.getElementById('sender-progress').value = Math.round((offset / file.size) * 100);
-        if (offset < file.size) readNext();
-        else {
-          conn.send({ type: 'end' });
-          document.getElementById('sender-status').innerText = '✅ 전송 완료!';
+      dropArea.onclick = () => fileInput.click();
+      fileInput.onchange = (e) => {
+        if (e.target.files.length > 0) {
+          selectedFile = e.target.files[0];
+          const sizeMB = (selectedFile.size / (1024 * 1024)).toFixed(2);
+          document.getElementById('selected-file-name').innerText = `선택됨: ${selectedFile.name} (${sizeMB} MB)`;
+          if (myPeerId) generateShareInfo();
         }
       };
-      readNext();
-    }
 
-    function joinRoom() {
-      const code = document.getElementById('join-code-input').value.trim();
-      if (code) startReceiver(code);
-    }
+      peer.on('open', (id) => {
+        myPeerId = id;
+        if (selectedFile) generateShareInfo();
+      });
 
-    function startReceiver(targetId) {
+      function generateShareInfo() {
+        const shareUrl = `${window.location.origin}${window.location.pathname}?peer=${myPeerId}`;
+        document.getElementById('share-link').value = shareUrl;
+        document.getElementById('share-section').classList.remove('hidden');
+        document.getElementById('qrcode').innerHTML = '';
+        new QRCode(document.getElementById('qrcode'), { text: shareUrl, width: 160, height: 160 });
+      }
+
+      peer.on('connection', (conn) => {
+        document.getElementById('sender-status').innerText = '상대방 연결됨! 수락 대기 중...';
+        conn.on('open', () => {
+          conn.send({ type: 'meta', name: selectedFile.name, size: selectedFile.size });
+        });
+        conn.on('data', (data) => {
+          if (data.type === 'ready') {
+            isTransferring = true;
+            document.getElementById('sender-status').innerText = '전송 중... 창을 닫지 마세요!';
+            sendFileChunks(conn, selectedFile);
+          }
+        });
+      });
+
+      function sendFileChunks(conn, file) {
+        let offset = 0;
+        const reader = new FileReader();
+        const dc = conn.dataChannel;
+        const readNext = () => {
+          if (dc.bufferedAmount > MAX_BUFFER) { setTimeout(readNext, 10); return; }
+          reader.readAsArrayBuffer(file.slice(offset, offset + CHUNK_SIZE));
+        };
+        reader.onload = (e) => {
+          conn.send(e.target.result);
+          offset += e.target.result.byteLength;
+          document.getElementById('sender-progress').value = Math.round((offset / file.size) * 100);
+          if (offset < file.size) readNext();
+          else {
+            conn.send({ type: 'end' });
+            isTransferring = false;
+            document.getElementById('sender-status').innerText = '✅ 전송 완료!';
+          }
+        };
+        readNext();
+      }
+    } else {
       document.getElementById('sender-view').classList.add('hidden');
       document.getElementById('receiver-view').classList.remove('hidden');
-      const conn = peer.connect(targetId, { reliable: true });
-      let meta = null, chunks = [], received = 0;
 
-      conn.on('data', (data) => {
-        if (data.type === 'meta') {
-          meta = data;
-          const sizeMB = (data.size / (1024 * 1024)).toFixed(2);
-          document.getElementById('file-info').innerText = `파일명: ${data.name} (${sizeMB} MB)`;
-          const btn = document.getElementById('download-btn');
-          btn.classList.remove('hidden');
-          btn.onclick = () => {
-            btn.disabled = true;
-            btn.innerText = '수신 중...';
-            conn.send({ type: 'ready' });
-          };
-        } else if (data.type === 'end') {
-          const blob = new Blob(chunks);
-          const url = URL.createObjectURL(blob);
-          const a = document.createElement('a');
-          a.href = url;
-          a.download = meta.name;
-          a.click();
-          URL.revokeObjectURL(url);
-          document.getElementById('receiver-status').innerText = '✅ 다운로드 완료!';
-          document.getElementById('download-btn').innerText = '완료됨';
-        } else {
-          chunks.push(data);
-          received += data.byteLength;
-          document.getElementById('receiver-progress').value = Math.round((received / meta.size) * 100);
-        }
+      peer.on('open', () => {
+        const conn = peer.connect(targetPeerId, { reliable: true });
+        let fileMeta = null, fileStream = null, receivedBytes = 0, fallbackChunks = [];
+        const supportsFSA = 'showSaveFilePicker' in window;
+
+        conn.on('data', async (data) => {
+          if (data.type === 'meta') {
+            fileMeta = data;
+            const sizeMB = (data.size / (1024 * 1024)).toFixed(2);
+            document.getElementById('file-info').innerText = `파일명: ${data.name} (${sizeMB} MB)`;
+            const btn = document.getElementById('download-btn');
+            btn.classList.remove('hidden');
+
+            btn.onclick = async () => {
+              try {
+                if (supportsFSA) {
+                  const handle = await window.showSaveFilePicker({ suggestedName: fileMeta.name });
+                  fileStream = await handle.createWritable();
+                } else {
+                  fallbackChunks = [];
+                }
+                isTransferring = true;
+                btn.disabled = true;
+                btn.innerText = '다운로드 중...';
+                conn.send({ type: 'ready' });
+              } catch (err) {}
+            };
+          } else if (data.type === 'end') {
+            if (supportsFSA && fileStream) {
+              await fileStream.close();
+            } else {
+              const blob = new Blob(fallbackChunks);
+              const url = URL.createObjectURL(blob);
+              const a = document.createElement('a');
+              a.href = url;
+              a.download = fileMeta.name;
+              a.click();
+              URL.revokeObjectURL(url);
+            }
+            isTransferring = false;
+            document.getElementById('receiver-status').innerText = '✅ 다운로드 완료!';
+            document.getElementById('download-btn').innerText = '완료됨';
+          } else if (isTransferring) {
+            if (supportsFSA && fileStream) await fileStream.write(data);
+            else fallbackChunks.push(data);
+            receivedBytes += data.byteLength;
+            document.getElementById('receiver-progress').value = Math.round((receivedBytes / fileMeta.size) * 100);
+          }
+        });
       });
     }
 
-    function copyCode() {
-      const input = document.getElementById('share-code');
-      input.select();
-      navigator.clipboard.writeText(input.value);
-      alert('방 코드가 복사되었습니다!');
+    function copyLink() {
+      const copyText = document.getElementById("share-link");
+      copyText.select();
+      navigator.clipboard.writeText(copyText.value);
+      alert("링크가 복사되었습니다!");
     }
   </script>
 </body>
