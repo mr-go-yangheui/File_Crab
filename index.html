@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>File_Bell - 보안 걱정 없는 파일 전송</title>
+  <title>File_Crab - 보안 걱정 없는 파일 공유</title>
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <style>
@@ -17,7 +17,22 @@
       padding: 20px;
       line-height: 1.6;
     }
-    h2 { text-align: center; margin-bottom: 24px; color: #111; }
+    .header {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+    .header h2 {
+      margin: 0;
+      font-size: 28px;
+      color: #111;
+      letter-spacing: -0.5px;
+    }
+    .header p {
+      margin: 6px 0 0;
+      font-size: 15px;
+      color: #555;
+      font-weight: 500;
+    }
     .box {
       background: #fff;
       border: 1px solid #e1e4e8;
@@ -25,7 +40,7 @@
       border-radius: 14px;
       box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
     }
-    .hidden { display: none; }
+    .hidden { display: none !important; }
     .drop-area {
       border: 2px dashed #cbd5e1;
       border-radius: 10px;
@@ -33,8 +48,12 @@
       text-align: center;
       cursor: pointer;
       background-color: #f8fafc;
+      transition: all 0.2s;
     }
-    .drop-area:hover { background-color: #eff6ff; border-color: #0066ff; }
+    .drop-area:hover, .drop-area.dragover {
+      background-color: #fff5f5;
+      border-color: #ff5a36;
+    }
     input[type="text"] {
       width: 100%;
       padding: 10px 12px;
@@ -45,16 +64,17 @@
     }
     button {
       padding: 10px 16px;
-      background: #0066ff;
+      background: #ff5a36;
       color: white;
       border: none;
       border-radius: 6px;
       font-size: 14px;
       font-weight: 600;
       cursor: pointer;
+      transition: background 0.2s;
     }
+    button:hover:not(:disabled) { background: #e04826; }
     button:disabled { background: #94a3b8; cursor: not-allowed; }
-    progress { width: 100%; height: 18px; margin-top: 12px; }
     #qrcode {
       margin-top: 18px;
       display: flex;
@@ -63,17 +83,100 @@
       border: 1px solid #eee;
       border-radius: 8px;
     }
-    .status-text { font-weight: 600; color: #0066ff; margin-top: 14px; font-size: 14px; }
+    .status-text { font-weight: 600; color: #ff5a36; margin-top: 14px; font-size: 14px; }
+
+    /* 🦀 게가 굴로 들어가는 애니메이션 트랙 */
+    .crab-track-wrapper {
+      margin-top: 16px;
+      background: #fef3c7; /* 모래사장 느낌 */
+      border: 1px solid #fde68a;
+      border-radius: 12px;
+      padding: 14px 16px 10px;
+      position: relative;
+      overflow: hidden;
+    }
+    .crab-track {
+      position: relative;
+      height: 36px;
+      display: flex;
+      align-items: center;
+    }
+    .sand-line {
+      position: absolute;
+      bottom: 4px;
+      left: 10px;
+      right: 24px;
+      height: 4px;
+      background: #fcd34d;
+      border-radius: 2px;
+    }
+    .sand-fill {
+      height: 100%;
+      width: 0%;
+      background: #ff5a36;
+      border-radius: 2px;
+      transition: width 0.15s linear;
+    }
+    /* 오른쪽 굴(Burrow) */
+    .burrow {
+      position: absolute;
+      right: 4px;
+      bottom: 2px;
+      width: 34px;
+      height: 22px;
+      background: radial-gradient(ellipse at center, #1e293b 45%, #78350f 100%);
+      border-radius: 50% 50% 40% 40%;
+      box-shadow: inset 0 4px 6px rgba(0,0,0,0.8);
+      z-index: 1;
+    }
+    /* 게 아이콘 */
+    .crab-walker {
+      position: absolute;
+      left: 0%;
+      bottom: 4px;
+      font-size: 26px;
+      line-height: 1;
+      z-index: 2;
+      transform-origin: bottom center;
+      transition: left 0.15s linear, transform 0.3s ease, opacity 0.3s ease;
+      user-select: none;
+    }
+    /* 뒤뚱뒤뚱 걷는 모션 */
+    .crab-walking {
+      animation: waddle 0.35s infinite alternate ease-in-out;
+    }
+    @keyframes waddle {
+      0% { transform: translateX(-50%) rotate(-12deg) translateY(0px); }
+      50% { transform: translateX(-50%) rotate(0deg) translateY(-3px); }
+      100% { transform: translateX(-50%) rotate(12deg) translateY(0px); }
+    }
+    /* 굴 속으로 쏙 들어가는 모션 */
+    .crab-in-burrow {
+      animation: none !important;
+      transform: translateX(-30%) scale(0.2) translateY(8px) !important;
+      opacity: 0;
+    }
+    .percent-label {
+      text-align: right;
+      font-size: 12px;
+      font-weight: 700;
+      color: #92400e;
+      margin-top: 4px;
+    }
   </style>
 </head>
 <body>
 
-  <h2>🔔 File_Bell /n 보안걱정 없는 파일 전송</h2>
+  <div class="header">
+    <h2>🦀 File_Crab</h2>
+    <p>"보안 걱정 없는 파일 공유"</p>
+  </div>
 
+  <!-- 송신자 화면 -->
   <div id="sender-view" class="box">
     <h3 style="margin-top:0;">1. 보낼 파일 선택</h3>
     <div id="drop-area" class="drop-area">
-      <p style="margin:0; font-weight:600;">여기를 눌러 파일을 선택하세요</p>
+      <p style="margin:0; font-weight:600;">여기를 누르거나 파일을 끌어다 놓으세요</p>
       <p style="margin:6px 0 0; font-size:12px; color:#64748b;">창을 닫으면 링크와 QR이 즉시 만료됩니다</p>
       <input type="file" id="file-input" style="display:none;" />
     </div>
@@ -88,16 +191,35 @@
       </div>
       <div id="qrcode"></div>
       <p id="sender-status" class="status-text">상대방 접속 대기 중...</p>
-      <progress id="sender-progress" value="0" max="100"></progress>
+
+      <!-- 송신자 게 애니메이션 트랙 -->
+      <div class="crab-track-wrapper">
+        <div class="crab-track">
+          <div class="sand-line"><div id="sender-fill" class="sand-fill"></div></div>
+          <div id="sender-crab" class="crab-walker" style="left: 4%;">🦀</div>
+          <div class="burrow"></div>
+        </div>
+        <div id="sender-percent" class="percent-label">0%</div>
+      </div>
     </div>
   </div>
 
+  <!-- 수신자 화면 -->
   <div id="receiver-view" class="box hidden">
     <h3 style="margin-top:0;">📥 파일 수신 대기</h3>
     <p id="file-info">송신자와 연결 중입니다...</p>
     <button id="download-btn" class="hidden">다운로드 시작</button>
-    <progress id="receiver-progress" value="0" max="100"></progress>
     <p id="receiver-status" class="status-text"></p>
+
+    <!-- 수신자 게 애니메이션 트랙 -->
+    <div id="receiver-track-box" class="crab-track-wrapper hidden">
+      <div class="crab-track">
+        <div class="sand-line"><div id="receiver-fill" class="sand-fill"></div></div>
+        <div id="receiver-crab" class="crab-walker" style="left: 4%;">🦀</div>
+        <div class="burrow"></div>
+      </div>
+      <div id="receiver-percent" class="percent-label">0%</div>
+    </div>
   </div>
 
   <script>
@@ -112,6 +234,28 @@
       if (isTransferring) { e.preventDefault(); e.returnValue = ''; }
     });
 
+    // 게 이동 업데이트 함수
+    function updateCrabProgress(prefix, percent) {
+      const crab = document.getElementById(`${prefix}-crab`);
+      const fill = document.getElementById(`${prefix}-fill`);
+      const label = document.getElementById(`${prefix}-percent`);
+
+      // 4% ~ 93% 구간 사이를 이동해 오른쪽 굴(93%)로 진입
+      const pos = 4 + (percent * 0.89);
+      crab.style.left = `${pos}%`;
+      fill.style.width = `${percent}%`;
+      label.innerText = `${percent}%`;
+
+      if (percent > 0 && percent < 100) {
+        crab.classList.add('crab-walking');
+        crab.classList.remove('crab-in-burrow');
+      } else if (percent >= 100) {
+        crab.classList.remove('crab-walking');
+        crab.classList.add('crab-in-burrow');
+        label.innerText = '100% (굴 속으로 안전하게 이동 완료!)';
+      }
+    }
+
     if (!targetPeerId) {
       let myPeerId = null;
       let selectedFile = null;
@@ -119,14 +263,23 @@
       const fileInput = document.getElementById('file-input');
 
       dropArea.onclick = () => fileInput.click();
-      fileInput.onchange = (e) => {
-        if (e.target.files.length > 0) {
-          selectedFile = e.target.files[0];
-          const sizeMB = (selectedFile.size / (1024 * 1024)).toFixed(2);
-          document.getElementById('selected-file-name').innerText = `선택됨: ${selectedFile.name} (${sizeMB} MB)`;
-          if (myPeerId) generateShareInfo();
-        }
+      dropArea.ondragover = (e) => { e.preventDefault(); dropArea.classList.add('dragover'); };
+      dropArea.ondragleave = () => dropArea.classList.remove('dragover');
+      dropArea.ondrop = (e) => {
+        e.preventDefault();
+        dropArea.classList.remove('dragover');
+        if (e.dataTransfer.files.length > 0) handleFile(e.dataTransfer.files[0]);
       };
+      fileInput.onchange = (e) => {
+        if (e.target.files.length > 0) handleFile(e.target.files[0]);
+      };
+
+      function handleFile(file) {
+        selectedFile = file;
+        const sizeMB = (selectedFile.size / (1024 * 1024)).toFixed(2);
+        document.getElementById('selected-file-name').innerText = `선택됨: ${selectedFile.name} (${sizeMB} MB)`;
+        if (myPeerId) generateShareInfo();
+      }
 
       peer.on('open', (id) => {
         myPeerId = id;
@@ -149,7 +302,7 @@
         conn.on('data', (data) => {
           if (data.type === 'ready') {
             isTransferring = true;
-            document.getElementById('sender-status').innerText = '전송 중... 창을 닫지 마세요!';
+            document.getElementById('sender-status').innerText = '게가 파일을 옮기는 중... 창을 닫지 마세요!';
             sendFileChunks(conn, selectedFile);
           }
         });
@@ -166,7 +319,9 @@
         reader.onload = (e) => {
           conn.send(e.target.result);
           offset += e.target.result.byteLength;
-          document.getElementById('sender-progress').value = Math.round((offset / file.size) * 100);
+          const percent = Math.round((offset / file.size) * 100);
+          updateCrabProgress('sender', percent);
+
           if (offset < file.size) readNext();
           else {
             conn.send({ type: 'end' });
@@ -204,6 +359,8 @@
                 isTransferring = true;
                 btn.disabled = true;
                 btn.innerText = '다운로드 중...';
+                document.getElementById('receiver-track-box').classList.remove('hidden');
+                document.getElementById('receiver-status').innerText = '게가 파일을 가져오는 중...';
                 conn.send({ type: 'ready' });
               } catch (err) {}
             };
@@ -220,13 +377,15 @@
               URL.revokeObjectURL(url);
             }
             isTransferring = false;
+            updateCrabProgress('receiver', 100);
             document.getElementById('receiver-status').innerText = '✅ 다운로드 완료!';
             document.getElementById('download-btn').innerText = '완료됨';
           } else if (isTransferring) {
             if (supportsFSA && fileStream) await fileStream.write(data);
             else fallbackChunks.push(data);
             receivedBytes += data.byteLength;
-            document.getElementById('receiver-progress').value = Math.round((receivedBytes / fileMeta.size) * 100);
+            const percent = Math.round((receivedBytes / fileMeta.size) * 100);
+            updateCrabProgress('receiver', percent);
           }
         });
       });
