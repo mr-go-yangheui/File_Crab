@@ -1,6 +1,12 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
+  <link rel="manifest" href="manifest.json">
+  <script>
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('sw.js');
+    }
+  </script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>File_Crab - 보안 걱정 없는 파일 공유</title>
@@ -13,25 +19,48 @@
       background-color: #f4f6f9;
       color: #222;
       max-width: 520px;
-      margin: 40px auto;
+      margin: 35px auto;
       padding: 20px;
       line-height: 1.6;
     }
-    .header {
-      text-align: center;
-      margin-bottom: 24px;
+    .header { text-align: center; margin-bottom: 20px; }
+    .header h2 { margin: 0; font-size: 28px; color: #111; letter-spacing: -0.5px; }
+    .header p { margin: 6px 0 0; font-size: 15px; color: #555; font-weight: 500; }
+    .bg-badge {
+      display: inline-block;
+      font-size: 11px;
+      background: #ecfdf5;
+      color: #059669;
+      border: 1px solid #a7f3d0;
+      padding: 2px 8px;
+      border-radius: 99px;
+      margin-top: 6px;
     }
-    .header h2 {
-      margin: 0;
-      font-size: 28px;
-      color: #111;
-      letter-spacing: -0.5px;
+    /* 모드 전환 탭 */
+    .tab-group {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+      background: #e2e8f0;
+      padding: 5px;
+      border-radius: 12px;
     }
-    .header p {
-      margin: 6px 0 0;
-      font-size: 15px;
-      color: #555;
-      font-weight: 500;
+    .tab-btn {
+      flex: 1;
+      padding: 10px;
+      border: none;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      background: transparent;
+      color: #475569;
+      transition: all 0.2s;
+    }
+    .tab-btn.active {
+      background: #fff;
+      color: #ff5a36;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.08);
     }
     .box {
       background: #fff;
@@ -50,10 +79,7 @@
       background-color: #f8fafc;
       transition: all 0.2s;
     }
-    .drop-area:hover, .drop-area.dragover {
-      background-color: #fff5f5;
-      border-color: #ff5a36;
-    }
+    .drop-area:hover, .drop-area.dragover { background-color: #fff5f5; border-color: #ff5a36; }
     input[type="text"] {
       width: 100%;
       padding: 10px 12px;
@@ -62,7 +88,7 @@
       font-size: 14px;
       background: #f8fafc;
     }
-    button {
+    .primary-btn {
       padding: 10px 16px;
       background: #ff5a36;
       color: white;
@@ -73,34 +99,30 @@
       cursor: pointer;
       transition: background 0.2s;
     }
-    button:hover:not(:disabled) { background: #e04826; }
-    button:disabled { background: #94a3b8; cursor: not-allowed; }
-    #qrcode {
-      margin-top: 18px;
+    .primary-btn:hover:not(:disabled) { background: #e04826; }
+    .primary-btn:disabled { background: #94a3b8; cursor: not-allowed; }
+    .qr-box {
+      margin-top: 16px;
       display: flex;
       justify-content: center;
-      padding: 12px;
+      padding: 14px;
       border: 1px solid #eee;
-      border-radius: 8px;
+      border-radius: 10px;
+      background: #fff;
     }
     .status-text { font-weight: 600; color: #ff5a36; margin-top: 14px; font-size: 14px; }
 
-    /* 🦀 게가 굴로 들어가는 애니메이션 트랙 */
+    /* 🦀 게 애니메이션 트랙 */
     .crab-track-wrapper {
       margin-top: 16px;
-      background: #fef3c7; /* 모래사장 느낌 */
+      background: #fef3c7;
       border: 1px solid #fde68a;
       border-radius: 12px;
       padding: 14px 16px 10px;
       position: relative;
       overflow: hidden;
     }
-    .crab-track {
-      position: relative;
-      height: 36px;
-      display: flex;
-      align-items: center;
-    }
+    .crab-track { position: relative; height: 36px; display: flex; align-items: center; }
     .sand-line {
       position: absolute;
       bottom: 4px;
@@ -110,14 +132,7 @@
       background: #fcd34d;
       border-radius: 2px;
     }
-    .sand-fill {
-      height: 100%;
-      width: 0%;
-      background: #ff5a36;
-      border-radius: 2px;
-      transition: width 0.15s linear;
-    }
-    /* 오른쪽 굴(Burrow) */
+    .sand-fill { height: 100%; width: 0%; background: #ff5a36; border-radius: 2px; transition: width 0.15s linear; }
     .burrow {
       position: absolute;
       right: 4px;
@@ -129,10 +144,9 @@
       box-shadow: inset 0 4px 6px rgba(0,0,0,0.8);
       z-index: 1;
     }
-    /* 게 아이콘 */
     .crab-walker {
       position: absolute;
-      left: 0%;
+      left: 4%;
       bottom: 4px;
       font-size: 26px;
       line-height: 1;
@@ -141,28 +155,18 @@
       transition: left 0.15s linear, transform 0.3s ease, opacity 0.3s ease;
       user-select: none;
     }
-    /* 뒤뚱뒤뚱 걷는 모션 */
-    .crab-walking {
-      animation: waddle 0.35s infinite alternate ease-in-out;
-    }
+    .crab-walking { animation: waddle 0.35s infinite alternate ease-in-out; }
     @keyframes waddle {
       0% { transform: translateX(-50%) rotate(-12deg) translateY(0px); }
       50% { transform: translateX(-50%) rotate(0deg) translateY(-3px); }
       100% { transform: translateX(-50%) rotate(12deg) translateY(0px); }
     }
-    /* 굴 속으로 쏙 들어가는 모션 */
     .crab-in-burrow {
       animation: none !important;
       transform: translateX(-30%) scale(0.2) translateY(8px) !important;
       opacity: 0;
     }
-    .percent-label {
-      text-align: right;
-      font-size: 12px;
-      font-weight: 700;
-      color: #92400e;
-      margin-top: 4px;
-    }
+    .percent-label { text-align: right; font-size: 12px; font-weight: 700; color: #92400e; margin-top: 4px; }
   </style>
 </head>
 <body>
@@ -170,55 +174,101 @@
   <div class="header">
     <h2>🦀 File_Crab</h2>
     <p>"보안 걱정 없는 파일 공유"</p>
+    <span id="bg-status-badge" class="bg-badge hidden">🛡️ 백그라운드 전송 유지 활성됨</span>
   </div>
 
-  <!-- 송신자 화면 -->
-  <div id="sender-view" class="box">
-    <h3 style="margin-top:0;">1. 보낼 파일 선택</h3>
-    <div id="drop-area" class="drop-area">
-      <p style="margin:0; font-weight:600;">여기를 누르거나 파일을 끌어다 놓으세요</p>
-      <p style="margin:6px 0 0; font-size:12px; color:#64748b;">창을 닫으면 링크와 QR이 즉시 만료됩니다</p>
-      <input type="file" id="file-input" style="display:none;" />
+  <!-- 메인 홈 화면: 보내기 / 받기 탭 전환 (URL 파라미터 없을 때) -->
+  <div id="home-container">
+    <div class="tab-group">
+      <button id="tab-send" class="tab-btn active" onclick="switchTab('send')">📤 파일 보내기</button>
+      <button id="tab-receive" class="tab-btn" onclick="switchTab('receive')">📥 내 기기로 받기 (QR)</button>
     </div>
-    <p id="selected-file-name" style="font-size:14px; font-weight:600; margin-top:12px;"></p>
 
-    <div id="share-section" class="hidden">
-      <hr style="border:none; border-top:1px solid #eee; margin:18px 0;">
-      <p style="margin-bottom:6px; font-size:14px;">아래 링크나 QR코드를 상대방에게 공유하세요:</p>
-      <div style="display:flex; gap:8px; align-items:center;">
-        <input type="text" id="share-link" readonly onclick="this.select()" />
-        <button onclick="copyLink()" style="white-space:nowrap;">링크 복사</button>
+    <!-- [탭 1] 내가 파일을 보낼 때 -->
+    <div id="send-panel" class="box">
+      <h3 style="margin-top:0;">보낼 파일 선택</h3>
+      <div id="drop-area" class="drop-area">
+        <p style="margin:0; font-weight:600;">여기를 누르거나 파일을 끌어다 놓으세요</p>
+        <p style="margin:6px 0 0; font-size:12px; color:#64748b;">창을 닫으면 링크와 QR이 즉시 만료됩니다</p>
+        <input type="file" id="file-input" style="display:none;" />
       </div>
-      <div id="qrcode"></div>
-      <p id="sender-status" class="status-text">상대방 접속 대기 중...</p>
+      <p id="selected-file-name" style="font-size:14px; font-weight:600; margin-top:12px;"></p>
 
-      <!-- 송신자 게 애니메이션 트랙 -->
-      <div class="crab-track-wrapper">
+      <div id="share-section" class="hidden">
+        <hr style="border:none; border-top:1px solid #eee; margin:18px 0;">
+        <p style="margin-bottom:6px; font-size:14px;">상대방 기기로 아래 QR을 찍거나 링크를 여세요:</p>
+        <div style="display:flex; gap:8px; align-items:center;">
+          <input type="text" id="share-link" readonly onclick="this.select()" />
+          <button class="primary-btn" onclick="copyInput('share-link')" style="white-space:nowrap;">복사</button>
+        </div>
+        <div id="qrcode-send" class="qr-box"></div>
+        <p id="sender-status" class="status-text">상대방 접속 대기 중...</p>
+
+        <div class="crab-track-wrapper">
+          <div class="crab-track">
+            <div class="sand-line"><div id="sender-fill" class="sand-fill"></div></div>
+            <div id="sender-crab" class="crab-walker" style="left: 4%;">🦀</div>
+            <div class="burrow"></div>
+          </div>
+          <div id="sender-percent" class="percent-label">0%</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- [탭 2] 내 PC(또는 기기)가 QR을 띄우고 파일을 받을 때 -->
+    <div id="receive-host-panel" class="box hidden">
+      <h3 style="margin-top:0;">📥 이 기기로 파일 받기</h3>
+      <p style="font-size:13px; color:#555; margin-top:0;">스마트폰 카메라로 아래 QR코드를 스캔한 뒤 보낼 파일을 선택하세요.</p>
+      
+      <div style="display:flex; gap:8px; align-items:center;">
+        <input type="text" id="receive-link" readonly onclick="this.select()" />
+        <button class="primary-btn" onclick="copyInput('receive-link')" style="white-space:nowrap;">복사</button>
+      </div>
+      <div id="qrcode-receive" class="qr-box"></div>
+
+      <p id="host-receive-status" class="status-text">QR 스캔 및 파일 전송 대기 중...</p>
+      <button id="host-save-btn" class="primary-btn hidden" style="width:100%; margin-top:8px;">파일 도착! 저장하기</button>
+
+      <div id="host-track-box" class="crab-track-wrapper hidden">
         <div class="crab-track">
-          <div class="sand-line"><div id="sender-fill" class="sand-fill"></div></div>
-          <div id="sender-crab" class="crab-walker" style="left: 4%;">🦀</div>
+          <div class="sand-line"><div id="host-fill" class="sand-fill"></div></div>
+          <div id="host-crab" class="crab-walker" style="left: 4%;">🦀</div>
           <div class="burrow"></div>
         </div>
-        <div id="sender-percent" class="percent-label">0%</div>
+        <div id="host-percent" class="percent-label">0%</div>
       </div>
     </div>
   </div>
 
-  <!-- 수신자 화면 -->
-  <div id="receiver-view" class="box hidden">
-    <h3 style="margin-top:0;">📥 파일 수신 대기</h3>
-    <p id="file-info">송신자와 연결 중입니다...</p>
-    <button id="download-btn" class="hidden">다운로드 시작</button>
-    <p id="receiver-status" class="status-text"></p>
+  <!-- QR을 찍고 들어온 상대방 전용 화면 (URL 파라미터 있을 때) -->
+  <div id="guest-view" class="box hidden">
+    <!-- 모드 A: 파일을 받아가는 손님 (?peer=ID) -->
+    <div id="guest-download-area" class="hidden">
+      <h3 style="margin-top:0;">📥 파일 수신 대기</h3>
+      <p id="guest-file-info">송신자와 연결 중입니다...</p>
+      <button id="guest-download-btn" class="primary-btn hidden" style="width:100%;">다운로드 시작</button>
+    </div>
 
-    <!-- 수신자 게 애니메이션 트랙 -->
-    <div id="receiver-track-box" class="crab-track-wrapper hidden">
+    <!-- 모드 B: 파일을 쏴주는 손님 (?receive=ID) -->
+    <div id="guest-upload-area" class="hidden">
+      <h3 style="margin-top:0;">📤 연결된 기기로 파일 보내기</h3>
+      <p id="guest-conn-status" style="font-size:14px; color:#555;">수신 기기와 연결 중입니다...</p>
+      <div id="guest-drop-area" class="drop-area hidden">
+        <p style="margin:0; font-weight:600;">여기를 눌러 보낼 파일을 선택하세요</p>
+        <p style="margin:6px 0 0; font-size:12px; color:#64748b;">선택 즉시 상대방 기기로 게가 파일을 옮깁니다</p>
+        <input type="file" id="guest-file-input" style="display:none;" />
+      </div>
+      <p id="guest-selected-name" style="font-size:14px; font-weight:600; margin-top:12px;"></p>
+    </div>
+
+    <p id="guest-status" class="status-text"></p>
+    <div id="guest-track-box" class="crab-track-wrapper hidden">
       <div class="crab-track">
-        <div class="sand-line"><div id="receiver-fill" class="sand-fill"></div></div>
-        <div id="receiver-crab" class="crab-walker" style="left: 4%;">🦀</div>
+        <div class="sand-line"><div id="guest-fill" class="sand-fill"></div></div>
+        <div id="guest-crab" class="crab-walker" style="left: 4%;">🦀</div>
         <div class="burrow"></div>
       </div>
-      <div id="receiver-percent" class="percent-label">0%</div>
+      <div id="guest-percent" class="percent-label">0%</div>
     </div>
   </div>
 
@@ -226,21 +276,66 @@
     const CHUNK_SIZE = 16 * 1024;
     const MAX_BUFFER = 64 * 1024 * 10;
     const urlParams = new URLSearchParams(window.location.search);
-    const targetPeerId = urlParams.get('peer');
+    const sendPeerId = urlParams.get('peer');       // 상대방이 파일을 올리고 내가 받으러 들어갈 때
+    const receivePeerId = urlParams.get('receive'); // 상대방이 받기 QR을 띄워놓고 내가 쏴주러 들어갈 때
+
     const peer = new Peer();
+    let myPeerId = null;
     let isTransferring = false;
+    let wakeLock = null;
+    let silentAudioCtx = null;
+
+    // Web Worker 백그라운드 타이머
+    const workerBlob = new Blob([`
+      self.onmessage = function(e) { setTimeout(() => self.postMessage('tick'), e.data); };
+    `], { type: 'application/javascript' });
+    const bgWorker = new Worker(URL.createObjectURL(workerBlob));
+
+    function workerDelay(ms) {
+      return new Promise(resolve => {
+        bgWorker.onmessage = () => resolve();
+        bgWorker.postMessage(ms);
+      });
+    }
+
+    async function enableBackgroundKeepAlive() {
+      document.getElementById('bg-status-badge').classList.remove('hidden');
+      if ('wakeLock' in navigator) {
+        try { wakeLock = await navigator.wakeLock.request('screen'); } catch (err) {}
+      }
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (AudioCtx && !silentAudioCtx) {
+          silentAudioCtx = new AudioCtx();
+          const osc = silentAudioCtx.createOscillator();
+          const gain = silentAudioCtx.createGain();
+          gain.gain.value = 0.0001;
+          osc.connect(gain);
+          gain.connect(silentAudioCtx.destination);
+          osc.start();
+        }
+      } catch (err) {}
+    }
+
+    function disableBackgroundKeepAlive() {
+      document.getElementById('bg-status-badge').classList.add('hidden');
+      if (wakeLock) { wakeLock.release().catch(() => {}); wakeLock = null; }
+      if (silentAudioCtx) { silentAudioCtx.close().catch(() => {}); silentAudioCtx = null; }
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && isTransferring) enableBackgroundKeepAlive();
+    });
 
     window.addEventListener('beforeunload', (e) => {
       if (isTransferring) { e.preventDefault(); e.returnValue = ''; }
     });
 
-    // 게 이동 업데이트 함수
     function updateCrabProgress(prefix, percent) {
       const crab = document.getElementById(`${prefix}-crab`);
       const fill = document.getElementById(`${prefix}-fill`);
       const label = document.getElementById(`${prefix}-percent`);
 
-      // 4% ~ 93% 구간 사이를 이동해 오른쪽 굴(93%)로 진입
       const pos = 4 + (percent * 0.89);
       crab.style.left = `${pos}%`;
       fill.style.width = `${percent}%`;
@@ -256,8 +351,59 @@
       }
     }
 
-    if (!targetPeerId) {
-      let myPeerId = null;
+    // 탭 전환 (보내기 <-> 내 기기로 받기 QR)
+    function switchTab(mode) {
+      document.getElementById('tab-send').classList.toggle('active', mode === 'send');
+      document.getElementById('tab-receive').classList.toggle('active', mode === 'receive');
+      document.getElementById('send-panel').classList.toggle('hidden', mode !== 'send');
+      document.getElementById('receive-host-panel').classList.toggle('hidden', mode !== 'receive');
+
+      if (mode === 'receive' && myPeerId) {
+        renderReceiveQR();
+      }
+    }
+
+    function renderReceiveQR() {
+      const recUrl = `${window.location.origin}${window.location.pathname}?receive=${myPeerId}`;
+      document.getElementById('receive-link').value = recUrl;
+      const qrEl = document.getElementById('qrcode-receive');
+      if (qrEl.innerHTML === '') {
+        new QRCode(qrEl, { text: recUrl, width: 170, height: 170 });
+      }
+    }
+
+    // 공통 청크 전송 함수
+    function sendFileChunks(conn, file, uiPrefix, statusElId) {
+      let offset = 0;
+      const reader = new FileReader();
+      const dc = conn.dataChannel;
+
+      const readNext = async () => {
+        while (dc.bufferedAmount > MAX_BUFFER) {
+          await workerDelay(10);
+        }
+        reader.readAsArrayBuffer(file.slice(offset, offset + CHUNK_SIZE));
+      };
+
+      reader.onload = (e) => {
+        conn.send(e.target.result);
+        offset += e.target.result.byteLength;
+        const percent = Math.round((offset / file.size) * 100);
+        updateCrabProgress(uiPrefix, percent);
+
+        if (offset < file.size) readNext();
+        else {
+          conn.send({ type: 'end' });
+          isTransferring = false;
+          disableBackgroundKeepAlive();
+          document.getElementById(statusElId).innerText = '✅ 전송 완료!';
+        }
+      };
+      readNext();
+    }
+
+    // ================= [1. 기본 호스트 모드 (파라미터 없음)] =================
+    if (!sendPeerId && !receivePeerId) {
       let selectedFile = null;
       const dropArea = document.getElementById('drop-area');
       const fileInput = document.getElementById('file-input');
@@ -278,123 +424,208 @@
         selectedFile = file;
         const sizeMB = (selectedFile.size / (1024 * 1024)).toFixed(2);
         document.getElementById('selected-file-name').innerText = `선택됨: ${selectedFile.name} (${sizeMB} MB)`;
-        if (myPeerId) generateShareInfo();
+        if (myPeerId) generateSendQR();
       }
 
       peer.on('open', (id) => {
         myPeerId = id;
-        if (selectedFile) generateShareInfo();
+        if (selectedFile) generateSendQR();
+        renderReceiveQR();
       });
 
-      function generateShareInfo() {
+      function generateSendQR() {
         const shareUrl = `${window.location.origin}${window.location.pathname}?peer=${myPeerId}`;
         document.getElementById('share-link').value = shareUrl;
         document.getElementById('share-section').classList.remove('hidden');
-        document.getElementById('qrcode').innerHTML = '';
-        new QRCode(document.getElementById('qrcode'), { text: shareUrl, width: 160, height: 160 });
+        document.getElementById('qrcode-send').innerHTML = '';
+        new QRCode(document.getElementById('qrcode-send'), { text: shareUrl, width: 160, height: 160 });
       }
 
+      // 상대방이 연결했을 때 (보내기 모드 또는 받기 QR 모드 자동 판별)
       peer.on('connection', (conn) => {
-        document.getElementById('sender-status').innerText = '상대방 연결됨! 수락 대기 중...';
-        conn.on('open', () => {
-          conn.send({ type: 'meta', name: selectedFile.name, size: selectedFile.size });
-        });
-        conn.on('data', (data) => {
-          if (data.type === 'ready') {
-            isTransferring = true;
-            document.getElementById('sender-status').innerText = '게가 파일을 옮기는 중... 창을 닫지 마세요!';
-            sendFileChunks(conn, selectedFile);
-          }
-        });
-      });
-
-      function sendFileChunks(conn, file) {
-        let offset = 0;
-        const reader = new FileReader();
-        const dc = conn.dataChannel;
-        const readNext = () => {
-          if (dc.bufferedAmount > MAX_BUFFER) { setTimeout(readNext, 10); return; }
-          reader.readAsArrayBuffer(file.slice(offset, offset + CHUNK_SIZE));
-        };
-        reader.onload = (e) => {
-          conn.send(e.target.result);
-          offset += e.target.result.byteLength;
-          const percent = Math.round((offset / file.size) * 100);
-          updateCrabProgress('sender', percent);
-
-          if (offset < file.size) readNext();
-          else {
-            conn.send({ type: 'end' });
-            isTransferring = false;
-            document.getElementById('sender-status').innerText = '✅ 전송 완료!';
-          }
-        };
-        readNext();
-      }
-    } else {
-      document.getElementById('sender-view').classList.add('hidden');
-      document.getElementById('receiver-view').classList.remove('hidden');
-
-      peer.on('open', () => {
-        const conn = peer.connect(targetPeerId, { reliable: true });
-        let fileMeta = null, fileStream = null, receivedBytes = 0, fallbackChunks = [];
+        let incomingMeta = null, fileStream = null, receivedBytes = 0, fallbackChunks = [];
         const supportsFSA = 'showSaveFilePicker' in window;
 
-        conn.on('data', async (data) => {
-          if (data.type === 'meta') {
-            fileMeta = data;
-            const sizeMB = (data.size / (1024 * 1024)).toFixed(2);
-            document.getElementById('file-info').innerText = `파일명: ${data.name} (${sizeMB} MB)`;
-            const btn = document.getElementById('download-btn');
-            btn.classList.remove('hidden');
+        conn.on('open', () => {
+          // 내가 파일을 골라둔 '보내기 모드'라면 메타데이터 전송
+          if (selectedFile && !document.getElementById('send-panel').classList.contains('hidden')) {
+            document.getElementById('sender-status').innerText = '상대방 연결됨! 수락 대기 중...';
+            conn.send({ type: 'meta', name: selectedFile.name, size: selectedFile.size });
+          } else {
+            // '내 기기로 받기 QR' 모드라면 상대방에게 파일 선택 준비 완료 알림
+            document.getElementById('host-receive-status').innerText = '스마트폰 연결됨! 파일 선택 대기 중...';
+            conn.send({ type: 'host-ready' });
+          }
+        });
 
-            btn.onclick = async () => {
+        conn.on('data', async (data) => {
+          // [보내기 모드] 상대방이 다운로드 시작을 눌렀을 때
+          if (data.type === 'ready') {
+            isTransferring = true;
+            enableBackgroundKeepAlive();
+            document.getElementById('sender-status').innerText = '게가 파일을 옮기는 중...';
+            sendFileChunks(conn, selectedFile, 'sender', 'sender-status');
+          }
+          // [받기 QR 모드] 스마트폰에서 보낼 파일 정보를 먼저 보냈을 때
+          else if (data.type === 'push-meta') {
+            incomingMeta = data;
+            const sizeMB = (data.size / (1024 * 1024)).toFixed(2);
+            document.getElementById('host-receive-status').innerText = `수신 파일: ${data.name} (${sizeMB} MB)`;
+            const saveBtn = document.getElementById('host-save-btn');
+            saveBtn.classList.remove('hidden');
+
+            saveBtn.onclick = async () => {
               try {
                 if (supportsFSA) {
-                  const handle = await window.showSaveFilePicker({ suggestedName: fileMeta.name });
+                  const handle = await window.showSaveFilePicker({ suggestedName: incomingMeta.name });
                   fileStream = await handle.createWritable();
                 } else {
                   fallbackChunks = [];
                 }
                 isTransferring = true;
-                btn.disabled = true;
-                btn.innerText = '다운로드 중...';
-                document.getElementById('receiver-track-box').classList.remove('hidden');
-                document.getElementById('receiver-status').innerText = '게가 파일을 가져오는 중...';
-                conn.send({ type: 'ready' });
+                enableBackgroundKeepAlive();
+                saveBtn.disabled = true;
+                saveBtn.innerText = '받는 중...';
+                document.getElementById('host-track-box').classList.remove('hidden');
+                document.getElementById('host-receive-status').innerText = '게가 파일을 가져오는 중...';
+                conn.send({ type: 'ready-to-receive' });
               } catch (err) {}
             };
-          } else if (data.type === 'end') {
-            if (supportsFSA && fileStream) {
-              await fileStream.close();
-            } else {
+          }
+          // [받기 QR 모드] 전송 완료
+          else if (data.type === 'end' && incomingMeta) {
+            if (supportsFSA && fileStream) await fileStream.close();
+            else {
               const blob = new Blob(fallbackChunks);
               const url = URL.createObjectURL(blob);
               const a = document.createElement('a');
               a.href = url;
-              a.download = fileMeta.name;
+              a.download = incomingMeta.name;
               a.click();
               URL.revokeObjectURL(url);
             }
             isTransferring = false;
-            updateCrabProgress('receiver', 100);
-            document.getElementById('receiver-status').innerText = '✅ 다운로드 완료!';
-            document.getElementById('download-btn').innerText = '완료됨';
-          } else if (isTransferring) {
+            disableBackgroundKeepAlive();
+            updateCrabProgress('host', 100);
+            document.getElementById('host-receive-status').innerText = '✅ 내 기기에 저장 완료!';
+            document.getElementById('host-save-btn').innerText = '저장 완료됨';
+          }
+          // [받기 QR 모드] 청크 수신
+          else if (isTransferring && incomingMeta) {
             if (supportsFSA && fileStream) await fileStream.write(data);
             else fallbackChunks.push(data);
             receivedBytes += data.byteLength;
-            const percent = Math.round((receivedBytes / fileMeta.size) * 100);
-            updateCrabProgress('receiver', percent);
+            const percent = Math.round((receivedBytes / incomingMeta.size) * 100);
+            updateCrabProgress('host', percent);
           }
         });
       });
+
+    // ================= [2. QR 스캔 게스트 모드] =================
+    } else {
+      document.getElementById('home-container').classList.add('hidden');
+      document.getElementById('guest-view').classList.remove('hidden');
+
+      // [게스트 A] 파일을 받아가는 경우 (?peer=ID)
+      if (sendPeerId) {
+        document.getElementById('guest-download-area').classList.remove('hidden');
+        peer.on('open', () => {
+          const conn = peer.connect(sendPeerId, { reliable: true });
+          let fileMeta = null, fileStream = null, receivedBytes = 0, fallbackChunks = [];
+          const supportsFSA = 'showSaveFilePicker' in window;
+
+          conn.on('data', async (data) => {
+            if (data.type === 'meta') {
+              fileMeta = data;
+              const sizeMB = (data.size / (1024 * 1024)).toFixed(2);
+              document.getElementById('guest-file-info').innerText = `파일명: ${data.name} (${sizeMB} MB)`;
+              const btn = document.getElementById('guest-download-btn');
+              btn.classList.remove('hidden');
+
+              btn.onclick = async () => {
+                try {
+                  if (supportsFSA) {
+                    const handle = await window.showSaveFilePicker({ suggestedName: fileMeta.name });
+                    fileStream = await handle.createWritable();
+                  } else {
+                    fallbackChunks = [];
+                  }
+                  isTransferring = true;
+                  enableBackgroundKeepAlive();
+                  btn.disabled = true;
+                  btn.innerText = '다운로드 중...';
+                  document.getElementById('guest-track-box').classList.remove('hidden');
+                  document.getElementById('guest-status').innerText = '게가 파일을 가져오는 중...';
+                  conn.send({ type: 'ready' });
+                } catch (err) {}
+              };
+            } else if (data.type === 'end') {
+              if (supportsFSA && fileStream) await fileStream.close();
+              else {
+                const blob = new Blob(fallbackChunks);
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = fileMeta.name;
+                a.click();
+                URL.revokeObjectURL(url);
+              }
+              isTransferring = false;
+              disableBackgroundKeepAlive();
+              updateCrabProgress('guest', 100);
+              document.getElementById('guest-status').innerText = '✅ 다운로드 완료!';
+              document.getElementById('guest-download-btn').innerText = '완료됨';
+            } else if (isTransferring) {
+              if (supportsFSA && fileStream) await fileStream.write(data);
+              else fallbackChunks.push(data);
+              receivedBytes += data.byteLength;
+              const percent = Math.round((receivedBytes / fileMeta.size) * 100);
+              updateCrabProgress('guest', percent);
+            }
+          });
+        });
+      }
+
+      // [게스트 B] PC의 받기 QR을 스캔해서 스마트폰 파일을 쏴주는 경우 (?receive=ID)
+      if (receivePeerId) {
+        document.getElementById('guest-upload-area').classList.remove('hidden');
+        peer.on('open', () => {
+          const conn = peer.connect(receivePeerId, { reliable: true });
+          let fileToPush = null;
+
+          conn.on('data', (data) => {
+            if (data.type === 'host-ready') {
+              document.getElementById('guest-conn-status').innerText = '✅ 수신 기기와 연결되었습니다!';
+              const gDrop = document.getElementById('guest-drop-area');
+              const gInput = document.getElementById('guest-file-input');
+              gDrop.classList.remove('hidden');
+
+              gDrop.onclick = () => gInput.click();
+              gInput.onchange = (e) => {
+                if (e.target.files.length > 0) {
+                  fileToPush = e.target.files[0];
+                  const sizeMB = (fileToPush.size / (1024 * 1024)).toFixed(2);
+                  document.getElementById('guest-selected-name').innerText = `선택됨: ${fileToPush.name} (${sizeMB} MB)`;
+                  document.getElementById('guest-status').innerText = '상대방 기기에서 저장 수락 대기 중...';
+                  conn.send({ type: 'push-meta', name: fileToPush.name, size: fileToPush.size });
+                }
+              };
+            } else if (data.type === 'ready-to-receive' && fileToPush) {
+              isTransferring = true;
+              enableBackgroundKeepAlive();
+              document.getElementById('guest-track-box').classList.remove('hidden');
+              document.getElementById('guest-status').innerText = '게가 상대방 기기로 파일을 옮기는 중...';
+              sendFileChunks(conn, fileToPush, 'guest', 'guest-status');
+            }
+          });
+        });
+      }
     }
 
-    function copyLink() {
-      const copyText = document.getElementById("share-link");
-      copyText.select();
-      navigator.clipboard.writeText(copyText.value);
+    function copyInput(id) {
+      const el = document.getElementById(id);
+      el.select();
+      navigator.clipboard.writeText(el.value);
       alert("링크가 복사되었습니다!");
     }
   </script>
